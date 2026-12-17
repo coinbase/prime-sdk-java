@@ -18,6 +18,7 @@
 
 package com.coinbase.prime.model;
 
+import com.coinbase.prime.model.enums.TravelRulePartyType;
 import com.coinbase.prime.model.enums.TravelRuleWalletType;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -50,8 +51,10 @@ public class TravelRuleParty {
   private String vaspName;
 
   /**
-   * Personal identifier for travel rule compliance. For individuals: passport number, national ID,
-   * driver's license. For institutions: LEI (Legal Entity Identifier).
+   * Personal identifier for travel rule compliance. This field is deprecated and will be removed in
+   * the future. Use national_id. For individuals: passport number, national ID, driver's license.
+   * For institutions: LEI (Legal Entity Identifier). If both personal_id and national_id are sent,
+   * national_id is used.
    */
   @JsonProperty("personal_id")
   private String personalId;
@@ -78,6 +81,19 @@ public class TravelRuleParty {
   @JsonProperty("vasp_address")
   private DetailedAddress vaspAddress;
 
+  /**
+   * Whether a travel rule party is a person or a legal entity. -
+   * TRAVEL_RULE_PARTY_TYPE_UNSPECIFIED: Not provided. The party is treated as a person. -
+   * TRAVEL_RULE_PARTY_TYPE_NATURAL_PERSON: A person. - TRAVEL_RULE_PARTY_TYPE_LEGAL_PERSON: A legal
+   * entity, such as a company.
+   */
+  @JsonProperty("party_type")
+  private TravelRulePartyType partyType;
+
+  /** Structured identifier of a travel rule party, following IVMS101. */
+  @JsonProperty("national_id")
+  private TravelRuleNationalId nationalId;
+
   public TravelRuleParty() {}
 
   public TravelRuleParty(Builder builder) {
@@ -92,6 +108,8 @@ public class TravelRuleParty {
     this.telephoneNumber = builder.telephoneNumber;
     this.accountId = builder.accountId;
     this.vaspAddress = builder.vaspAddress;
+    this.partyType = builder.partyType;
+    this.nationalId = builder.nationalId;
   }
 
   public String getName() {
@@ -182,6 +200,22 @@ public class TravelRuleParty {
     this.vaspAddress = vaspAddress;
   }
 
+  public TravelRulePartyType getPartyType() {
+    return partyType;
+  }
+
+  public void setPartyType(TravelRulePartyType partyType) {
+    this.partyType = partyType;
+  }
+
+  public TravelRuleNationalId getNationalId() {
+    return nationalId;
+  }
+
+  public void setNationalId(TravelRuleNationalId nationalId) {
+    this.nationalId = nationalId;
+  }
+
   public static class Builder {
     private String name;
 
@@ -204,6 +238,10 @@ public class TravelRuleParty {
     private String accountId;
 
     private DetailedAddress vaspAddress;
+
+    private TravelRulePartyType partyType;
+
+    private TravelRuleNationalId nationalId;
 
     public Builder name(String name) {
       this.name = name;
@@ -257,6 +295,16 @@ public class TravelRuleParty {
 
     public Builder vaspAddress(DetailedAddress vaspAddress) {
       this.vaspAddress = vaspAddress;
+      return this;
+    }
+
+    public Builder partyType(TravelRulePartyType partyType) {
+      this.partyType = partyType;
+      return this;
+    }
+
+    public Builder nationalId(TravelRuleNationalId nationalId) {
+      this.nationalId = nationalId;
       return this;
     }
 

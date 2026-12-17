@@ -827,6 +827,11 @@ tags:
     httpStatus: 400
     description: The counterparty_id field is required when destination_type is a
       counterparty destination.
+  - name: WALLET_NAME_INVALID
+    errorCode: VALIDATION_ERROR
+    httpStatus: 400
+    description: "The wallet name must be at most 35 characters and contain only letters,\
+      \ numbers, spaces and the characters !@#$%(){}[]:<>/,-_|."
   - name: WEBHOOK_SUBSCRIPTION_NOT_FOUND
     errorCode: RESOURCE_NOT_FOUND
     httpStatus: 404
@@ -8269,7 +8274,8 @@ paths:
               type: object
               properties:
                 name:
-                  title: The name of the wallet
+                  title: "The name of the wallet. At most 35 characters, using only\
+                    \ letters, numbers, spaces and !@#$%(){}[]:<>/,-_|"
                   type: string
                 symbol:
                   title: The asset stored in the wallet. Should not be specified when
@@ -12002,7 +12008,10 @@ components:
           type: string
           description: "Month-to-date net conversion volume denominated in from_currency,\
             \ aggregated at the owning organization level. Positive = net from->to,\
-            \ negative = net to->from."
+            \ negative = net to->from. For the USDC-USD row, this is the pooled net\
+            \ USDC burn: conversions from USDC exposure into USD or another USD\
+            \ stablecoin, minus conversions in the other direction. Prime's conversion\
+            \ fee is charged on this amount."
           example: "12345678.90"
         fee_tiers:
           type: array
@@ -12723,6 +12732,24 @@ components:
           description: ISO-formatted end date of the reward period (e.g. 2025-02-28T00:00:00Z)
         asset:
           $ref: '#/components/schemas/coinbase.public_rest_api.CustomStablecoinAsset'
+    coinbase.public_rest_api.DecodedFunctionArgument:
+      title: A best-effort decoded argument passed to a contract function
+      type: object
+      properties:
+        name:
+          type: string
+          description: The decoded parameter name
+          example: to
+        type:
+          type: string
+          description: The Solidity ABI type of the parameter
+          example: address
+        value:
+          type: string
+          description: "The decoded value as a string. Values of top-level bytes and\
+            \ fixed-size bytesN parameters, and one-dimensional arrays of them, are\
+            \ hex-encoded with a 0x prefix."
+          example: 0x742d35Cc6634C0532925a3b844Bc454e4438f44e
     coinbase.public_rest_api.DefiBalance:
       type: object
       properties:
@@ -14553,6 +14580,21 @@ components:
       - MARGIN_LEVEL_WARNING
       - MARGIN_LEVEL_CRITICAL
       - MARGIN_LEVEL_LIQUIDATION
+    coinbase.public_rest_api.MarginMode:
+      type: string
+      description: |-
+        MarginMode is a portfolio's margin mode for one settlement currency.
+
+         - MARGIN_MODE_UNSPECIFIED: The margin mode is unknown.
+         - MARGIN_MODE_SEGREGATED_SM: Segregated standard margin: the currency is margined on its own, using standard margin.
+         - MARGIN_MODE_SEGREGATED_PM: Segregated portfolio margin: the currency is margined on its own, using portfolio margin.
+         - MARGIN_MODE_CROSS_SM: Cross standard margin: the currency is margined together with the portfolio's other cross currencies, using standard margin.
+         - MARGIN_MODE_CROSS_PM: Cross portfolio margin: the currency is margined together with the portfolio's other cross currencies, using portfolio margin.
+      enum:
+      - MARGIN_MODE_SEGREGATED_SM
+      - MARGIN_MODE_SEGREGATED_PM
+      - MARGIN_MODE_CROSS_SM
+      - MARGIN_MODE_CROSS_PM
     coinbase.public_rest_api.MarginSummary:
       type: object
       properties:
@@ -14851,7 +14893,7 @@ components:
           title: Given/first name
           type: string
         middle_name:
-          title: optional middle name (currently unused)
+          title: Optional middle name. Joined between first and last name
           type: string
         last_name:
           title: Family/last name
@@ -14989,6 +15031,33 @@ components:
             \ it so that the amount plus network fees does not exceed the wallet's\
             \ current balance."
           example: 02f872818980850db7504633854f33d9a27882c1a4947ceb23fd6bc0add59e62ac25578270cff1b9f61980b844a9059cbb...
+        function_selector:
+          type: string
+          description: "The 4-byte function selector of the contract function called\
+            \ by the transaction, hex-encoded with a 0x prefix. Only present for EVM-based\
+            \ blockchain transactions that call a contract function."
+          example: 0xa9059cbb
+        decoded_function_name:
+          type: string
+          description: "Best-effort name of the contract function called by the transaction,\
+            \ decoded from function_selector. This value is not verified against the\
+            \ contract's source code. Different function signatures can share the\
+            \ same 4-byte selector, so the decoded name may not match the function\
+            \ actually executed. Use function_selector as the authoritative identifier.\
+            \ Only present for EVM-based blockchain transactions when the selector\
+            \ could be decoded."
+          example: transfer
+        decoded_function_arguments:
+          type: array
+          description: "Best-effort decoded arguments passed to the contract function,\
+            \ in call order. Decoded with the same signature as decoded_function_name\
+            \ and subject to the same caveats: they are not verified against the contract's\
+            \ source code and may be wrong if a different function shares the selector.\
+            \ The raw call data in original_unsigned_transaction is authoritative.\
+            \ Only present for EVM-based blockchain transactions when the selector\
+            \ could be decoded."
+          items:
+            $ref: '#/components/schemas/coinbase.public_rest_api.DecodedFunctionArgument'
     coinbase.public_rest_api.OptionGreeks:
       type: object
       properties:
@@ -15008,8 +15077,15 @@ components:
           type: string
           description: "Vega greek, in USD per 1% change in implied volatility"
           example: "7.86142"
-      description: "Greeks of one option contract as quoted by the venue, not scaled\
-        \ by order size or side."
+        rho:
+          type: string
+          description: "Sensitivity of option value to the interest rate in the venue's\
+            \ pricing model, using the venue's units. Empty when unknown, which is\
+            \ not zero."
+          example: "0.01234"
+      description: "One set of option greeks as decimal strings. The field carrying\
+        \ it says what the set describes: one unit quoted by the venue, or a total\
+        \ scaled by size and side."
     coinbase.public_rest_api.OptionProductDetails:
       title: OptionProductDetails contains details specific to option products
       type: object
@@ -15830,6 +15906,16 @@ components:
           type: string
           description: "The requested `settl_currency`, echoed"
           example: USDC
+        margin_mode:
+          $ref: '#/components/schemas/coinbase.public_rest_api.MarginMode'
+        venue_margin_preview:
+          $ref: '#/components/schemas/coinbase.public_rest_api.VenueMarginPreview'
+        option_order_greeks:
+          $ref: '#/components/schemas/coinbase.public_rest_api.OptionGreeks'
+        option_current_greeks:
+          $ref: '#/components/schemas/coinbase.public_rest_api.OptionGreeks'
+        option_after_greeks:
+          $ref: '#/components/schemas/coinbase.public_rest_api.OptionGreeks'
     coinbase.public_rest_api.PostTradeCreditInformation:
       type: object
       properties:
@@ -17050,6 +17136,51 @@ components:
             Whether the originating VASP attests to verified wallet ownership.
             When true with is_intermediary, enables automatic VASP data enrichment from the legal entity.
       description: Data object used for withdrawals.
+    coinbase.public_rest_api.TravelRuleNationalId:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/coinbase.public_rest_api.TravelRuleNationalIdType'
+        id:
+          type: string
+          description: The identifier. Must not contain ":".
+        issuing_country:
+          type: string
+          description: ISO 3166-1 alpha-2 country that issued the identifier. People
+            only.
+        registration_authority:
+          type: string
+          description: |-
+            GLEIF registration authority code, for example RA000585. Legal entities only.
+            Required unless the type is TRAVEL_RULE_NATIONAL_ID_TYPE_LEIX.
+      description: "Structured identifier of a travel rule party, following IVMS101."
+    coinbase.public_rest_api.TravelRuleNationalIdType:
+      type: string
+      description: |-
+        Type of a travel rule party identifier. Values are the IVMS101 national identifier type codes.
+
+         - TRAVEL_RULE_NATIONAL_ID_TYPE_UNSPECIFIED: Not provided.
+         - TRAVEL_RULE_NATIONAL_ID_TYPE_ARNU: Alien registration number.
+         - TRAVEL_RULE_NATIONAL_ID_TYPE_CCPT: Passport number.
+         - TRAVEL_RULE_NATIONAL_ID_TYPE_RAID: Registration authority identifier, such as a company registry number.
+         - TRAVEL_RULE_NATIONAL_ID_TYPE_DRLC: Driver's license number.
+         - TRAVEL_RULE_NATIONAL_ID_TYPE_FIIN: Foreign investment identity number.
+         - TRAVEL_RULE_NATIONAL_ID_TYPE_TXID: Tax identification number.
+         - TRAVEL_RULE_NATIONAL_ID_TYPE_SOCS: Social security number.
+         - TRAVEL_RULE_NATIONAL_ID_TYPE_IDCD: Identity card number.
+         - TRAVEL_RULE_NATIONAL_ID_TYPE_LEIX: Legal Entity Identifier (LEI).
+         - TRAVEL_RULE_NATIONAL_ID_TYPE_MISC: Any other identifier.
+      enum:
+      - TRAVEL_RULE_NATIONAL_ID_TYPE_ARNU
+      - TRAVEL_RULE_NATIONAL_ID_TYPE_CCPT
+      - TRAVEL_RULE_NATIONAL_ID_TYPE_RAID
+      - TRAVEL_RULE_NATIONAL_ID_TYPE_DRLC
+      - TRAVEL_RULE_NATIONAL_ID_TYPE_FIIN
+      - TRAVEL_RULE_NATIONAL_ID_TYPE_TXID
+      - TRAVEL_RULE_NATIONAL_ID_TYPE_SOCS
+      - TRAVEL_RULE_NATIONAL_ID_TYPE_IDCD
+      - TRAVEL_RULE_NATIONAL_ID_TYPE_LEIX
+      - TRAVEL_RULE_NATIONAL_ID_TYPE_MISC
     coinbase.public_rest_api.TravelRuleParty:
       type: object
       properties:
@@ -17072,8 +17203,10 @@ components:
           type: string
           description: |-
             Personal identifier for travel rule compliance.
+            This field is deprecated and will be removed in the future. Use national_id.
             For individuals: passport number, national ID, driver's license.
             For institutions: LEI (Legal Entity Identifier).
+            If both personal_id and national_id are sent, national_id is used.
         date_of_birth:
           $ref: '#/components/schemas/google.type.Date'
         telephone_number:
@@ -17086,7 +17219,22 @@ components:
             If not provided, defaults to portfolio ID.
         vasp_address:
           $ref: '#/components/schemas/coinbase.public_rest_api.DetailedAddress'
+        party_type:
+          $ref: '#/components/schemas/coinbase.public_rest_api.TravelRulePartyType'
+        national_id:
+          $ref: '#/components/schemas/coinbase.public_rest_api.TravelRuleNationalId'
       description: Represents a party in a travel rule transfer (originator or beneficiary).
+    coinbase.public_rest_api.TravelRulePartyType:
+      type: string
+      description: |-
+        Whether a travel rule party is a person or a legal entity.
+
+         - TRAVEL_RULE_PARTY_TYPE_UNSPECIFIED: Not provided. The party is treated as a person.
+         - TRAVEL_RULE_PARTY_TYPE_NATURAL_PERSON: A person.
+         - TRAVEL_RULE_PARTY_TYPE_LEGAL_PERSON: A legal entity, such as a company.
+      enum:
+      - TRAVEL_RULE_PARTY_TYPE_NATURAL_PERSON
+      - TRAVEL_RULE_PARTY_TYPE_LEGAL_PERSON
     coinbase.public_rest_api.TravelRuleStatus:
       title: Travel rule compliance status for a transaction
       type: string
@@ -17278,6 +17426,58 @@ components:
           description: List of active unstaking requests for this validator
           items:
             $ref: '#/components/schemas/coinbase.public_rest_api.UnstakingStatus'
+    coinbase.public_rest_api.VenueMarginPreview:
+      type: object
+      properties:
+        settlement_currency:
+          type: string
+          description: "The settlement currency all margin values in this object are in, e.g. BTC or USDC"
+          example: BTC
+        order_margin:
+          type: string
+          description: "Initial margin the venue requires for this order on its own, in `settlement_currency`. It ignores the portfolio's existing positions, so it can differ from `projected_initial_margin` minus `current_initial_margin`, which includes netting against them. Empty when unknown, which is not zero."
+          example: "0.0661"
+        current_initial_margin:
+          type: string
+          description: "Initial margin of the whole portfolio now, in `settlement_currency`. Empty when unknown, which is not zero."
+          example: "1.1905"
+        projected_initial_margin:
+          type: string
+          description: "Initial margin of the whole portfolio with this order, as estimated by the venue's order simulation, in `settlement_currency`. Empty when unknown, which is not zero."
+          example: "0.9382"
+        current_maintenance_margin:
+          type: string
+          description: "Maintenance margin of the whole portfolio now, in `settlement_currency`. Empty when unknown, which is not zero."
+          example: "0.9524"
+        projected_maintenance_margin:
+          type: string
+          description: "Maintenance margin of the whole portfolio with this order, as estimated by the venue's order simulation, in `settlement_currency`. Empty when unknown, which is not zero."
+          example: "0.7505"
+        current_available_funds:
+          type: string
+          description: "Funds available for new orders now, in `settlement_currency`. Empty when unknown, which is not zero."
+          example: "13.874"
+        projected_available_funds:
+          type: string
+          description: "Funds available for new orders with this order, as estimated by the venue's order simulation, in `settlement_currency`. The simulation does not include option premium, so this can differ from the value after the fill. Empty when unknown, which is not zero."
+          example: "14.1263"
+        current_initial_margin_ratio:
+          type: string
+          description: "Initial margin divided by margin balance, multiplied by 100 (\"7.9\" means 7.9%), now. Empty when unknown."
+          example: "7.9024"
+        projected_initial_margin_ratio:
+          type: string
+          description: "Initial margin divided by margin balance, multiplied by 100 (\"7.9\" means 7.9%), with this order, as estimated by the venue's order simulation. Empty when unknown."
+          example: "6.2273"
+        current_maintenance_margin_ratio:
+          type: string
+          description: "Maintenance margin divided by margin balance, multiplied by 100 (\"7.9\" means 7.9%), now. Empty when unknown."
+          example: "6.3219"
+        projected_maintenance_margin_ratio:
+          type: string
+          description: "Maintenance margin divided by margin balance, multiplied by 100 (\"7.9\" means 7.9%), with this order, as estimated by the venue's order simulation. Empty when unknown."
+          example: "4.9817"
+      description: "Venue-calculated margin of the portfolio for the order's settlement currency, now and with the order.\nProjected values come from the venue's order simulation."
     coinbase.public_rest_api.VisibilityStatus:
       title: |-
         - UNKNOWN_VISIBILITY_STATUS: nil
@@ -19468,6 +19668,7 @@ components:
       - WALLET_NETWORK_FAMILY_REQUIRED
       - WALLET_NETWORK_FAMILY_NOT_ALLOWED
       - WALLET_NETWORK_TYPE_REQUIRED
+      - WALLET_NAME_INVALID
     coinbase.public_rest_api.CreateWalletDepositAddressBadRequestErrorResponse:
       type: object
       properties:

@@ -36,7 +36,10 @@ public class ConversionFee {
 
   /**
    * Month-to-date net conversion volume denominated in from_currency, aggregated at the owning
-   * organization level. Positive &#x3D; net from->to, negative &#x3D; net to->from.
+   * organization level. Positive &#x3D; net from->to, negative &#x3D; net to->from. For the
+   * USDC-USD row, this is the pooled net USDC burn: conversions from USDC exposure into USD or
+   * another USD stablecoin, minus conversions in the other direction. Prime's conversion fee is
+   * charged on this amount.
    */
   @JsonProperty("net_conversion_volume_mtd")
   private String netConversionVolumeMtd;

@@ -26,7 +26,7 @@ public class NaturalPersonName {
   @JsonProperty("first_name")
   private String firstName;
 
-  /** optional middle name (currently unused) */
+  /** Optional middle name. Joined between first and last name */
   @JsonProperty("middle_name")
   private String middleName;
 

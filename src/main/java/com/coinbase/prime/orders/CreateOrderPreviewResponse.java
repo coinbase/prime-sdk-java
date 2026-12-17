@@ -18,6 +18,8 @@ package com.coinbase.prime.orders;
 
 import com.coinbase.prime.model.OptionGreeks;
 import com.coinbase.prime.model.SpreadPreview;
+import com.coinbase.prime.model.VenueMarginPreview;
+import com.coinbase.prime.model.enums.MarginMode;
 import com.coinbase.prime.model.enums.OrderSide;
 import com.coinbase.prime.model.enums.OrderType;
 import com.coinbase.prime.model.enums.TimeInForceType;
@@ -132,6 +134,21 @@ public class CreateOrderPreviewResponse {
   /** The requested `settl_currency`, echoed */
   @JsonProperty("settl_currency")
   private String settlCurrency;
+
+  @JsonProperty("margin_mode")
+  private MarginMode marginMode;
+
+  @JsonProperty("venue_margin_preview")
+  private VenueMarginPreview venueMarginPreview;
+
+  @JsonProperty("option_order_greeks")
+  private OptionGreeks optionOrderGreeks;
+
+  @JsonProperty("option_current_greeks")
+  private OptionGreeks optionCurrentGreeks;
+
+  @JsonProperty("option_after_greeks")
+  private OptionGreeks optionAfterGreeks;
 
   public CreateOrderPreviewResponse() {}
 
@@ -373,5 +390,45 @@ public class CreateOrderPreviewResponse {
 
   public void setSettlCurrency(String settlCurrency) {
     this.settlCurrency = settlCurrency;
+  }
+
+  public MarginMode getMarginMode() {
+    return marginMode;
+  }
+
+  public void setMarginMode(MarginMode marginMode) {
+    this.marginMode = marginMode;
+  }
+
+  public VenueMarginPreview getVenueMarginPreview() {
+    return venueMarginPreview;
+  }
+
+  public void setVenueMarginPreview(VenueMarginPreview venueMarginPreview) {
+    this.venueMarginPreview = venueMarginPreview;
+  }
+
+  public OptionGreeks getOptionOrderGreeks() {
+    return optionOrderGreeks;
+  }
+
+  public void setOptionOrderGreeks(OptionGreeks optionOrderGreeks) {
+    this.optionOrderGreeks = optionOrderGreeks;
+  }
+
+  public OptionGreeks getOptionCurrentGreeks() {
+    return optionCurrentGreeks;
+  }
+
+  public void setOptionCurrentGreeks(OptionGreeks optionCurrentGreeks) {
+    this.optionCurrentGreeks = optionCurrentGreeks;
+  }
+
+  public OptionGreeks getOptionAfterGreeks() {
+    return optionAfterGreeks;
+  }
+
+  public void setOptionAfterGreeks(OptionGreeks optionAfterGreeks) {
+    this.optionAfterGreeks = optionAfterGreeks;
   }
 }
