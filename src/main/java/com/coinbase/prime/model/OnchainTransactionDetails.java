@@ -20,6 +20,7 @@ package com.coinbase.prime.model;
 
 import com.coinbase.prime.model.enums.SigningStatus;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.List;
 
 public class OnchainTransactionDetails {
   /**
@@ -80,6 +81,34 @@ public class OnchainTransactionDetails {
   @JsonProperty("original_unsigned_transaction")
   private String originalUnsignedTransaction;
 
+  /**
+   * The 4-byte function selector of the contract function called by the transaction, hex-encoded
+   * with a 0x prefix. Only present for EVM-based blockchain transactions that call a contract
+   * function.
+   */
+  @JsonProperty("function_selector")
+  private String functionSelector;
+
+  /**
+   * Best-effort name of the contract function called by the transaction, decoded from
+   * function_selector. This value is not verified against the contract's source code. Different
+   * function signatures can share the same 4-byte selector, so the decoded name may not match the
+   * function actually executed. Use function_selector as the authoritative identifier. Only present
+   * for EVM-based blockchain transactions when the selector could be decoded.
+   */
+  @JsonProperty("decoded_function_name")
+  private String decodedFunctionName;
+
+  /**
+   * Best-effort decoded arguments passed to the contract function, in call order. Decoded with the
+   * same signature as decoded_function_name and subject to the same caveats: they are not verified
+   * against the contract's source code and may be wrong if a different function shares the
+   * selector. The raw call data in original_unsigned_transaction is authoritative. Only present for
+   * EVM-based blockchain transactions when the selector could be decoded.
+   */
+  @JsonProperty("decoded_function_arguments")
+  private List<DecodedFunctionArgument> decodedFunctionArguments;
+
   public OnchainTransactionDetails() {}
 
   public OnchainTransactionDetails(Builder builder) {
@@ -93,6 +122,9 @@ public class OnchainTransactionDetails {
     this.failureReason = builder.failureReason;
     this.signingStatus = builder.signingStatus;
     this.originalUnsignedTransaction = builder.originalUnsignedTransaction;
+    this.functionSelector = builder.functionSelector;
+    this.decodedFunctionName = builder.decodedFunctionName;
+    this.decodedFunctionArguments = builder.decodedFunctionArguments;
   }
 
   public String getSignedTransaction() {
@@ -175,6 +207,30 @@ public class OnchainTransactionDetails {
     this.originalUnsignedTransaction = originalUnsignedTransaction;
   }
 
+  public String getFunctionSelector() {
+    return functionSelector;
+  }
+
+  public void setFunctionSelector(String functionSelector) {
+    this.functionSelector = functionSelector;
+  }
+
+  public String getDecodedFunctionName() {
+    return decodedFunctionName;
+  }
+
+  public void setDecodedFunctionName(String decodedFunctionName) {
+    this.decodedFunctionName = decodedFunctionName;
+  }
+
+  public List<DecodedFunctionArgument> getDecodedFunctionArguments() {
+    return decodedFunctionArguments;
+  }
+
+  public void setDecodedFunctionArguments(List<DecodedFunctionArgument> decodedFunctionArguments) {
+    this.decodedFunctionArguments = decodedFunctionArguments;
+  }
+
   public static class Builder {
     private String signedTransaction;
 
@@ -195,6 +251,12 @@ public class OnchainTransactionDetails {
     private SigningStatus signingStatus;
 
     private String originalUnsignedTransaction;
+
+    private String functionSelector;
+
+    private String decodedFunctionName;
+
+    private List<DecodedFunctionArgument> decodedFunctionArguments;
 
     public Builder signedTransaction(String signedTransaction) {
       this.signedTransaction = signedTransaction;
@@ -243,6 +305,22 @@ public class OnchainTransactionDetails {
 
     public Builder originalUnsignedTransaction(String originalUnsignedTransaction) {
       this.originalUnsignedTransaction = originalUnsignedTransaction;
+      return this;
+    }
+
+    public Builder functionSelector(String functionSelector) {
+      this.functionSelector = functionSelector;
+      return this;
+    }
+
+    public Builder decodedFunctionName(String decodedFunctionName) {
+      this.decodedFunctionName = decodedFunctionName;
+      return this;
+    }
+
+    public Builder decodedFunctionArguments(
+        List<DecodedFunctionArgument> decodedFunctionArguments) {
+      this.decodedFunctionArguments = decodedFunctionArguments;
       return this;
     }
 

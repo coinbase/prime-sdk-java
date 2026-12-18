@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.12.1] - 2026-DEC-18
+
+### Added
+
+#### New & Updated Models
+- `DecodedFunctionArgument`: Best-effort decoded contract function argument with a name, Solidity ABI type, and string value
+- `TravelRuleNationalId`: Structured IVMS101 travel rule party identifier with `type`, `id`, `issuingCountry`, and `registrationAuthority`
+- `VenueMarginPreview`: Venue-calculated current and projected portfolio margin for an order's settlement currency
+- `OnchainTransactionDetails`: Added `functionSelector`, `decodedFunctionName`, and `decodedFunctionArguments`
+- `OptionGreeks`: Added `rho`
+- `TravelRuleParty`: Added `partyType` (`TravelRulePartyType`) and `nationalId` (`TravelRuleNationalId`)
+- `CreateOrderPreviewResponse`: Added `marginMode`, `venueMarginPreview`, `optionOrderGreeks`, `optionCurrentGreeks`, and `optionAfterGreeks`
+
+#### New Enums
+- `MarginMode`: Portfolio margin mode for a settlement currency (`MARGIN_MODE_SEGREGATED_SM`, `MARGIN_MODE_SEGREGATED_PM`, `MARGIN_MODE_CROSS_SM`, `MARGIN_MODE_CROSS_PM`)
+- `TravelRuleNationalIdType`: IVMS101 national identifier type codes
+- `TravelRulePartyType`: Travel rule party type (`TRAVEL_RULE_PARTY_TYPE_NATURAL_PERSON`, `TRAVEL_RULE_PARTY_TYPE_LEGAL_PERSON`)
+
+### Changed
+- Synced `apiSpec/prime-public-spec.yaml` to the latest OpenAPI spec and regenerated models and client DTOs
+- Updated field Javadoc for `ConversionFee`, `NaturalPersonName`, `OptionGreeks`, and `TravelRuleParty`, including the `personalId` deprecation notice in favor of `nationalId`
+
 ## [1.12.0] - 2026-NOV-24
 
 ### Added

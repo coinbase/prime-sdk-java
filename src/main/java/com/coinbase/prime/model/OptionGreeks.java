@@ -18,7 +18,10 @@
 
 package com.coinbase.prime.model;
 
-/** Greeks of one option contract as quoted by the venue, not scaled by order size or side. */
+/**
+ * One set of option greeks as decimal strings. The field carrying it says what the set describes:
+ * one unit quoted by the venue, or a total scaled by size and side.
+ */
 public class OptionGreeks {
   /** Delta greek, in units of the underlying */
   private String delta;
@@ -32,6 +35,12 @@ public class OptionGreeks {
   /** Vega greek, in USD per 1% change in implied volatility */
   private String vega;
 
+  /**
+   * Sensitivity of option value to the interest rate in the venue's pricing model, using the
+   * venue's units. Empty when unknown, which is not zero.
+   */
+  private String rho;
+
   public OptionGreeks() {}
 
   public OptionGreeks(Builder builder) {
@@ -39,6 +48,7 @@ public class OptionGreeks {
     this.gamma = builder.gamma;
     this.theta = builder.theta;
     this.vega = builder.vega;
+    this.rho = builder.rho;
   }
 
   public String getDelta() {
@@ -73,6 +83,14 @@ public class OptionGreeks {
     this.vega = vega;
   }
 
+  public String getRho() {
+    return rho;
+  }
+
+  public void setRho(String rho) {
+    this.rho = rho;
+  }
+
   public static class Builder {
     private String delta;
 
@@ -81,6 +99,8 @@ public class OptionGreeks {
     private String theta;
 
     private String vega;
+
+    private String rho;
 
     public Builder delta(String delta) {
       this.delta = delta;
@@ -99,6 +119,11 @@ public class OptionGreeks {
 
     public Builder vega(String vega) {
       this.vega = vega;
+      return this;
+    }
+
+    public Builder rho(String rho) {
+      this.rho = rho;
       return this;
     }
 
